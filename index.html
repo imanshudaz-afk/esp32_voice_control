@@ -1,0 +1,84 @@
+void handleRoot() {
+  String html = R"rawliteral(
+<!DOCTYPE html><html lang="en"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 Voice Control</title>
+<style>
+  body{font-family:Arial; background:#121212; color:#fff; text-align:center; padding:20px;}
+  h1{color:#00e676;}
+  .btn{padding:15px 30px; font-size:20px; margin:10px; border:none; border-radius:8px; cursor:pointer;}
+  .on{background:#00e676; color:#000;}
+  .off{background:#ff1744; color:#fff;}
+  #status{font-size:24px; margin:20px 0; font-weight:bold;}
+  .box{background:#1e1e1e; padding:15px; border-radius:10px; max-width:500px; margin:auto;}
+  .mic{font-size:60px; margin-top:20px; color:#00e676;}
+</style></head><body>
+<div class="box">
+  <h1>ESP32 Voice Control</h1>
+  <div id="status">Loading...</div>
+  <button class="btn on" onclick="sendCmd('on')">ON</button>
+  <button class="btn off" onclick="sendCmd('off')">OFF</button>
+  <button onclick="startVoice()" style="
+  padding:15px 30px;
+  font-size:18px;
+  margin-top:10px;
+  background:#00e676;
+  border:none;
+  border-radius:8px;
+">
+🎤 Start Voice Control
+</button>
+  <div class="mic">🎤</div>
+  <p>Say <b>"Light On"</b> or <b>"Light Off"</b></p>
+</div>
+
+<script>
+let recognition;
+
+function sendCmd(cmd){
+  fetch('/'+cmd);
+}
+
+function startVoice(){
+
+  recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = function(event){
+    const text = event.results[event.results.length - 1][0].transcript.toLowerCase();
+    console.log("Heard:", text);
+
+    if(text.includes('light on') || text.includes('turn on') || text.includes('on')){
+      sendCmd('on');
+    }
+
+    if(text.includes('light off') || text.includes('turn off') || text.includes('off')){
+      sendCmd('off');
+    }
+  };
+
+  recognition.onerror = function(e){
+    console.log("Error:", e);
+    setTimeout(startVoice, 1000);
+  };
+
+  recognition.onend = function(){
+    setTimeout(startVoice, 500);
+  };
+
+  recognition.start();
+}
+</script>
+</body></html>
+)rawliteral";
+  server.send(200, "text/html", html);
+}
+
+void handleOn() { setRelay(true); server.send(200, "text/plain", "LIGHT ON"); }
+void handleOff() { setRelay(false); server.send(200, "text/plain", "LIGHT OFF"); }
+void handleStatus() { server.send(200, "text/plain", relayState ? "LIGHT ON" : "LIGHT OFF"); }
+will it be good for html
+
+
